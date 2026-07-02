@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — AKKY STAYS</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .upload-area:hover { border-color: var(--accent); }
+        #upload-status {
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            min-height: 1.2rem;
+        }
+    </style>
+</head>
+<body style="background:var(--surface-2);">
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">AKKY STAYS Admin</div>
+            <ul class="nav-links">
+                <li><a href="index.html">View Public Listing</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+        <h1 class="serif" style="margin-bottom:2rem;">Manage Apartment Listing</h1>
+        
+        <form id="admin-form">
+            <div class="form-group">
+                <label for="title">Listing Title</label>
+                <input type="text" id="title" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="location">Location</label>
+                <input type="text" id="location" required>
+            </div>
+
+            <div class="form-group">
+                <label for="price">Nightly Price ($)</label>
+                <input type="number" id="price" required>
+            </div>
+
+            <div class="form-group">
+                <label for="bedrooms">Bedrooms</label>
+                <input type="number" id="bedrooms" required>
+            </div>
+
+            <div class="form-group">
+                <label for="bathrooms">Bathrooms</label>
+                <input type="number" id="bathrooms" required>
+            </div>
+
+            <div class="form-group">
+                <label for="unitsAvailable">Units Available</label>
+                <input type="number" id="unitsAvailable" required>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" required></textarea>
+            </div>
+
+            <!-- Media Upload -->
+            <div class="form-group">
+                <label>Photos & Videos</label>
+                <div class="upload-area" onclick="document.getElementById('image-upload').click()">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.5" style="margin-bottom:0.5rem;">
+                        <polyline points="16 16 12 12 8 16"/>
+                        <line x1="12" y1="12" x2="12" y2="21"/>
+                        <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+                    </svg>
+                    <p style="color:var(--muted); margin:0;">Click to upload photos or videos</p>
+                    <p style="color:#bbb; font-size:0.8rem; margin-top:0.3rem;">Supports: JPG, PNG, MP4, MOV and more</p>
+                    <input type="file" id="image-upload" multiple accept="image/*,video/*" style="display:none;">
+                </div>
+                <p id="upload-status" style="color:var(--muted);"></p>
+
+                <!-- Current media previews -->
+                <div class="images-list" id="preview-images" style="margin-top:1rem; display:flex; flex-wrap:wrap; gap:10px;"></div>
+            </div>
+
+            <button type="submit" id="save-btn" class="btn-primary" style="width:100%;">Save Changes</button>
+        </form>
+    </div>
+
+    <script type="module" src="admin-logic.js"></script>
+</body>
+</html>
