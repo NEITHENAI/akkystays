@@ -62,22 +62,70 @@ async function loadPublicPage() {
     if (gallery) {
       const media = data.media || [];
       if (media.length === 0) {
-        gallery.innerHTML = `<div style="padding:3rem; color:var(--muted); text-align:center; grid-column:1/-1;">No media uploaded yet.</div>`;
+        gallery.innerHTML = `<div style="padding:3rem; color:var(--muted); text-align:center; flex:1;">No media uploaded yet.</div>`;
       } else {
         gallery.innerHTML = media
           .map((item, i) => {
-            const isVideo = item.type === "video" || /\.(mp4|webm|ogg)$/i.test(item.url);
-            const cls = `gallery-item${i === 0 ? " gallery-main" : ""}`;
-            return isVideo
-              ? `<video src="${item.url}" class="${cls}" controls></video>`
-              : `<img src="${item.url}" class="${cls}" alt="View ${i}">`;
+            return `<img src="${item.url}" class="gallery-item" alt="View ${i}" data-index="${i}">`;
           })
           .join("");
+          
+        setupLightbox(media);
       }
     }
-  } catch (err) {
+} catch (err) {
     console.error("Error loading listing:", err);
   }
+}
+
+// ─── Lightbox Logic ────────────────────────────────────────────────────────
+
+function setupLightbox(media) {
+  let currentLightboxIndex = 0;
+  
+  // Inject HTML if not exists
+  if (!document.getElementById("lightbox")) {
+    const lb = document.createElement("div");
+    lb.id = "lightbox";
+    lb.className = "lightbox";
+    lb.innerHTML = `
+      <div class="lightbox-close" id="lightbox-close">&times;</div>
+      <img id="lightbox-img" class="lightbox-img" src="">
+      <div class="lightbox-controls">
+        <button class="lightbox-btn" id="lightbox-prev">&#10094;</button>
+        <button class="lightbox-btn" id="lightbox-next">&#10095;</button>
+      </div>
+    `;
+    document.body.appendChild(lb);
+    
+    document.getElementById("lightbox-close").onclick = () => lb.classList.remove("active");
+    document.getElementById("lightbox-prev").onclick = (e) => { e.stopPropagation(); navigateLightbox(-1); };
+    document.getElementById("lightbox-next").onclick = (e) => { e.stopPropagation(); navigateLightbox(1); };
+    lb.onclick = (e) => { if (e.target.id === "lightbox") lb.classList.remove("active"); };
+  }
+  
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightbox-img");
+  
+  function updateLightbox() {
+    lightboxImg.src = media[currentLightboxIndex].url;
+  }
+  
+  function navigateLightbox(dir) {
+    currentLightboxIndex += dir;
+    if (currentLightboxIndex < 0) currentLightboxIndex = media.length - 1;
+    if (currentLightboxIndex >= media.length) currentLightboxIndex = 0;
+    updateLightbox();
+  }
+  
+  // Attach click to gallery items
+  document.querySelectorAll(".gallery-item").forEach(item => {
+    item.addEventListener("click", (e) => {
+      currentLightboxIndex = parseInt(e.target.getAttribute("data-index"));
+      updateLightbox();
+      lightbox.classList.add("active");
+    });
+  });
 }
 
 // ─── Admin Login (embedded in footer) ─────────────────────────────────────
