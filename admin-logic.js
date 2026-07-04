@@ -1,13 +1,7 @@
 // admin-logic.js — Admin dashboard logic using Firebase
 
-import { db, storage } from "./firebase-config.js";
+import { db } from "./firebase-config.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-  deleteObject,
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
 const LISTING_DOC = doc(db, "listings", "main");
 
@@ -63,43 +57,71 @@ window.removeMedia = function (index) {
   renderPreviews();
 };
 
-// ─── Upload files to Firebase Storage ─────────────────────────────────────
+// ─── Compress and Upload Files as Base64 ──────────────────────────────────
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target.result;
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const MAX_WIDTH = 800;
+        const MAX_HEIGHT = 800;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width *= MAX_HEIGHT / height;
+            height = MAX_HEIGHT;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        // Compress as JPEG to save space in Firestore
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+        resolve({ url: dataUrl, type: "image" });
+      };
+      img.onerror = (err) => reject(err);
+    };
+    reader.onerror = (err) => reject(err);
+  });
+}
 
 async function uploadFiles(files) {
   const statusEl = document.getElementById("upload-status");
-  statusEl.innerText = "Uploading...";
+  statusEl.innerText = "Compressing and saving images...";
+  statusEl.style.color = "var(--foreground)";
 
-  const uploads = Array.from(files).map((file) => {
-    return new Promise((resolve, reject) => {
-      const isVideo = file.type.startsWith("video/");
-      const path = `media/${Date.now()}_${file.name}`;
-      const storageRef = ref(storage, path);
-      const task = uploadBytesResumable(storageRef, file);
-
-      task.on(
-        "state_changed",
-        (snap) => {
-          const pct = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
-          statusEl.innerText = `Uploading ${file.name}... ${pct}%`;
-        },
-        reject,
-        async () => {
-          const url = await getDownloadURL(task.snapshot.ref);
-          resolve({ url, type: isVideo ? "video" : "image" });
-        }
-      );
-    });
-  });
+  const validFiles = Array.from(files).filter(f => f.type.startsWith("image/"));
+  if (validFiles.length < files.length) {
+    alert("Notice: Videos have been disabled. Only images will be uploaded.");
+  }
 
   try {
-    const results = await Promise.all(uploads);
+    const compressions = validFiles.map(file => compressImage(file));
+    const results = await Promise.all(compressions);
+    
     currentMedia.push(...results);
     renderPreviews();
-    statusEl.innerText = `✓ ${results.length} file(s) uploaded successfully.`;
+    
+    statusEl.innerText = `✓ ${results.length} image(s) processed. Remember to click "Save Changes"!`;
     statusEl.style.color = "var(--success)";
   } catch (err) {
-    console.error("Upload failed:", err);
-    statusEl.innerText = "Upload failed. Check Firebase Storage rules.";
+    console.error("Image processing failed:", err);
+    statusEl.innerText = "Failed to process images.";
     statusEl.style.color = "var(--danger)";
   }
 }
